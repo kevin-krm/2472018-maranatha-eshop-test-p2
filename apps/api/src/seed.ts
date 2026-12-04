@@ -96,7 +96,6 @@ export async function seed() {
 }
 
 if (import.meta.main) {
-  process.env.DATABASE_URL ||= "mysql://root:root@localhost:3306/maranatha";
   seed()
     .then(() => {
       console.log("seed done");
