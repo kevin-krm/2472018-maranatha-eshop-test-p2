@@ -71,10 +71,10 @@ Playwright butuh api+web+mysql jalan; di CI nanti dinyalakan sebagai service (li
 
 ### 1d. Definisi selesai
 
-- [ ] `cd apps/api && bun test` hijau (unit + integration)
-- [ ] `bunx playwright test` hijau di `apps/web`
-- [ ] `bun run check --filter web` (svelte-check) tanpa error
-- [ ] Waktu total suite unit+integration < 30 detik (kalau lambat, kurangi `resetToSeed` yang dipanggil berlebihan)
+- [X] `cd apps/api; bun test` hijau (unit + integration)
+- [X] `bunx playwright test` hijau di `apps/web`
+- [X] `bun run --filter web check` (svelte-check) tanpa error
+- [X] Waktu total suite unit+integration < 30 detik (kalau lambat, kurangi `resetToSeed` yang dipanggil berlebihan)
 
 ---
 
