@@ -10,7 +10,7 @@ Toko online contoh untuk belajar full-stack development:
 
 1. **[Bun](https://bun.sh)** ≥ 1.1 — runtime + package manager (menggantikan Node + npm)
    ```bash
-   curl -fsSL https://bun.sh/install | bash
+   powershell -c "irm bun.sh/install.ps1|iex"
    ```
 2. **Docker** — hanya untuk menjalankan MySQL. (Tidak perlu instal MySQL langsung.)
 
@@ -73,7 +73,7 @@ Test butuh database MySQL kedua (port `3308`), sudah disiapkan di docker-compose
 
 ```bash
 docker compose up -d mysql-test
-cd apps/api && bun test
+cd apps/api; bun test
 ```
 
 ## Deploy dengan Docker (opsional)
