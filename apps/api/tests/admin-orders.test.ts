@@ -207,3 +207,49 @@ describe("GET /api/admin/orders", () => {
     }
   });
 });
+
+// Tugas 1b: createdAt/paidAt ISO string
+describe("format tanggal createdAt/paidAt", () => {
+  const ISO_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
+  test("setelah approve: paidAt ISO string di admin detail, admin list, dan halaman publik", async () => {
+    const app = buildApp({ pool, env });
+    const [products] = await pool.query<ProductRow[]>("SELECT id, stock FROM products LIMIT 1");
+    const orderId = await insertOrder(products[0]!.id, 1, "Kaos Test", 85000);
+
+    const before = (await (
+      await app.request(`/api/admin/orders/${orderId}`, { headers: { cookie } })
+    ).json()) as { createdAt: string; paidAt: string | null };
+    expect(before.createdAt).toMatch(ISO_REGEX);
+    expect(before.paidAt).toBeNull();
+
+    const approve = await app.request(`/api/admin/orders/${orderId}/approve`, {
+      method: "POST",
+      headers: { cookie },
+    });
+    expect(approve.status).toBe(200);
+
+    const detail = (await (
+      await app.request(`/api/admin/orders/${orderId}`, { headers: { cookie } })
+    ).json()) as { code: string; createdAt: string; paidAt: string | null };
+    expect(detail.createdAt).toBe(before.createdAt);
+    expect(detail.paidAt).toMatch(ISO_REGEX);
+    expect(new Date(detail.paidAt!).getTime()).toBeGreaterThanOrEqual(
+      new Date(detail.createdAt).getTime()
+    );
+
+    const list = (await (
+      await app.request("/api/admin/orders?status=paid", { headers: { cookie } })
+    ).json()) as { items: { id: number; createdAt: string; paidAt: string | null }[] };
+    const inList = list.items.find((o) => o.id === orderId);
+    expect(inList?.createdAt).toMatch(ISO_REGEX);
+    expect(inList?.paidAt).toBe(detail.paidAt);
+
+    const pub = (await (await app.request(`/api/orders/${detail.code}`)).json()) as {
+      status: string;
+      paidAt: string | null;
+    };
+    expect(pub.status).toBe("paid");
+    expect(pub.paidAt).toBe(detail.paidAt);
+  });
+});
