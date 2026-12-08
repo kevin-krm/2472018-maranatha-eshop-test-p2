@@ -1,6 +1,7 @@
 import { describe, test, expect, beforeAll, afterAll, spyOn } from "bun:test";
 import type { Pool } from "mysql2/promise";
 import { createPool } from "mysql2/promise";
+import type { RowDataPacket } from "mysql2/promise";
 import { setupTestDb, getTestPool, teardownTestDb, resetToSeed } from "./setup";
 import { buildApp } from "../src/app";
 import * as orderCode from "../src/lib/order-code";
@@ -32,7 +33,7 @@ const env: Env = {
   awsSecretAccessKey: "test",
 };
 
-type ProductRow = { id: number; name: string; price: number; stock: number; is_active: number };
+type ProductRow = RowDataPacket & { id: number; name: string; price: number; stock: number; is_active: number };
 
 async function getProducts(): Promise<ProductRow[]> {
   const [rows] = await pool.query<ProductRow[]>(
@@ -119,7 +120,7 @@ describe("POST /api/orders", () => {
       }),
     });
     expect(res.status).toBe(201);
-    const [rows] = await pool.query<{ member_id: number | null }[]>(
+    const [rows] = await pool.query<(RowDataPacket & { member_id: number | null })[]>(
       "SELECT member_id FROM orders ORDER BY id DESC LIMIT 1"
     );
     expect(rows[0]!.member_id).toBe(demoId);
@@ -212,7 +213,7 @@ async function postOrder(app: ReturnType<typeof buildApp>, items: unknown, cooki
 }
 
 async function countOrders(): Promise<number> {
-  const [[row]] = await pool.query<[{ n: number }[]]>("SELECT COUNT(*) AS n FROM orders");
+  const [[row]] = await pool.query<(RowDataPacket & { n: number })[]>("SELECT COUNT(*) AS n FROM orders");
   return Number(row!.n);
 }
 
@@ -240,7 +241,7 @@ describe("POST /api/orders — kode order unik (retry ER_DUP_ENTRY)", () => {
       expect(((await res.json()) as { code: string }).code).toBe("ORD-BARU2345");
       expect(spy).toHaveBeenCalledTimes(2);
       // order lama tidak tertimpa, order baru tersimpan dengan item-nya
-      const [rows] = await pool.query<{ code: string; items: number }[]>(
+      const [rows] = await pool.query<(RowDataPacket & { code: string; items: number })[]>(
         "SELECT o.code, COUNT(i.id) AS items FROM orders o LEFT JOIN order_items i ON i.order_id = o.id GROUP BY o.id ORDER BY o.id"
       );
       expect(rows.map((r) => [r.code, Number(r.items)])).toEqual([
@@ -272,7 +273,7 @@ describe("POST /api/orders — kode order unik (retry ER_DUP_ENTRY)", () => {
 
 describe("POST /api/orders — memberId", () => {
   async function memberIdOf(code: string) {
-    const [[row]] = await pool.query<[{ member_id: number | null }[]]>(
+    const [[row]] = await pool.query<(RowDataPacket & { member_id: number | null })[]>(
       "SELECT member_id FROM orders WHERE code = ?",
       [code]
     );
